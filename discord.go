@@ -128,8 +128,13 @@ func (m DiscordMessage) Validate() error {
 	if !m.isValid() {
 		return errors.New("a Discord message needs content, embeds, components, or attachments")
 	}
-	if len([]rune(m.Content)) > 2000 {
-		return errors.New("a Discord message holds at most 2,000 characters")
+	// Components v2 raises the content limit from 2,000 to 4,000.
+	limit := 2000
+	if flags, ok := m.Options["flags"].(int); ok && flags&(1<<15) != 0 {
+		limit = 4000
+	}
+	if len([]rune(m.Content)) > limit {
+		return fmt.Errorf("a Discord message holds at most %d characters", limit)
 	}
 
 	return nil
