@@ -1,6 +1,9 @@
 package notifications
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestDiscordValidateRequiresSomethingToSend(t *testing.T) {
 	if err := (DiscordMessage{}).Validate(); err == nil {
@@ -53,5 +56,17 @@ func TestDiscordPayloadListsAttachmentMetadata(t *testing.T) {
 	}
 	if second["id"] != 1 || second["filename"] != "data.csv" {
 		t.Errorf("second: %v", second)
+	}
+}
+
+func TestDiscordValidateAllows4000WithComponentsV2(t *testing.T) {
+	long := strings.Repeat("a", 4000)
+	message := DiscordMessage{Content: long}.With(map[string]any{"flags": 1 << 15})
+	if err := message.Validate(); err != nil {
+		t.Errorf("4000 with components v2: %v", err)
+	}
+	message = DiscordMessage{Content: long + "a"}.With(map[string]any{"flags": 1 << 15})
+	if err := message.Validate(); err == nil {
+		t.Error("4001 with components v2: want error")
 	}
 }
