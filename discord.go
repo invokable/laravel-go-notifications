@@ -128,16 +128,47 @@ func (m DiscordMessage) Validate() error {
 	if !m.isValid() {
 		return errors.New("a Discord message needs content, embeds, components, or attachments")
 	}
-	// Components v2 raises the content limit from 2,000 to 4,000.
-	limit := 2000
-	if flags, ok := m.Options["flags"].(int); ok && flags&(1<<15) != 0 {
-		limit = 4000
+
+	// Validate the final payload, so options overriding content or
+	// components are checked too. The top-level content limit is always
+	// 2,000; Components v2 instead caps the total content of all Text
+	// Display components at 4,000.
+	payload := m.payload()
+
+	if content, ok := payload["content"].(string); ok && len([]rune(content)) > 2000 {
+		return errors.New("a Discord message holds at most 2000 characters")
 	}
-	if len([]rune(m.Content)) > limit {
-		return fmt.Errorf("a Discord message holds at most %d characters", limit)
+	if components, ok := payload["components"]; ok && textDisplayLength(components) > 4000 {
+		return errors.New("Text Display components hold at most 4000 characters in total")
 	}
 
 	return nil
+}
+
+// textDisplayLength is the total characters across every Text Display
+// component (type 10), including ones nested in containers and sections.
+func textDisplayLength(value any) int {
+	switch value := value.(type) {
+	case []any:
+		total := 0
+		for _, item := range value {
+			total += textDisplayLength(item)
+		}
+		return total
+	case map[string]any:
+		total := 0
+		if value["type"] == 10 {
+			if content, ok := value["content"].(string); ok {
+				total += len([]rune(content))
+			}
+		}
+		for _, item := range value {
+			total += textDisplayLength(item)
+		}
+		return total
+	default:
+		return 0
+	}
 }
 
 func discordChannel() notification.Channel {

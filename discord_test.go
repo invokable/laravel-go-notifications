@@ -59,14 +59,42 @@ func TestDiscordPayloadListsAttachmentMetadata(t *testing.T) {
 	}
 }
 
-func TestDiscordValidateAllows4000WithComponentsV2(t *testing.T) {
-	long := strings.Repeat("a", 4000)
-	message := DiscordMessage{Content: long}.With(map[string]any{"flags": 1 << 15})
+func TestDiscordValidateCapsTextDisplayTotalAt4000(t *testing.T) {
+	message := DiscordMessage{}.With(map[string]any{
+		"flags":      1 << 15,
+		"components": []any{map[string]any{"type": 10, "content": strings.Repeat("a", 4000)}},
+	})
 	if err := message.Validate(); err != nil {
-		t.Errorf("4000 with components v2: %v", err)
+		t.Errorf("text display 4000: %v", err)
 	}
-	message = DiscordMessage{Content: long + "a"}.With(map[string]any{"flags": 1 << 15})
+
+	// Nested in a container, and summed across components.
+	message = DiscordMessage{}.With(map[string]any{
+		"flags": 1 << 15,
+		"components": []any{map[string]any{
+			"type": 17,
+			"components": []any{
+				map[string]any{"type": 10, "content": strings.Repeat("a", 2000)},
+				map[string]any{"type": 10, "content": strings.Repeat("a", 2001)},
+			},
+		}},
+	})
 	if err := message.Validate(); err == nil {
-		t.Error("4001 with components v2: want error")
+		t.Error("text display 4001: want error")
+	}
+}
+
+func TestDiscordValidateKeepsContentLimitWithComponentsV2(t *testing.T) {
+	message := DiscordMessage{Content: strings.Repeat("a", 2001)}.
+		With(map[string]any{"flags": 1 << 15})
+	if err := message.Validate(); err == nil {
+		t.Error("content 2001 with components v2: want error")
+	}
+
+	// Options overriding content are checked as the final payload.
+	message = DiscordMessage{Content: "hello"}.
+		With(map[string]any{"content": strings.Repeat("a", 2001)})
+	if err := message.Validate(); err == nil {
+		t.Error("options content 2001: want error")
 	}
 }
