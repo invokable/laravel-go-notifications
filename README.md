@@ -80,6 +80,23 @@ string, messages queue like built-in channels, and `Validate` rejects
 over-limit messages where the notification is built — see the
 [notifications guide](https://github.com/laravel/go-framework/blob/0.x/docs/notifications.md).
 
+Discord messages can carry embeds and file attachments, and arbitrary
+webhook options through `With` — Components v2 needs the `flags` option
+(`1 << 15`) alongside `components`:
+
+```go
+notifications.DiscordMessage{}.With(map[string]any{
+	"flags": 1 << 15,
+	"components": []any{
+		map[string]any{"type": 10, "content": "**AI Credits**: 1234"},
+	},
+})
+
+notifications.DiscordMessage{Content: "see attached"}.
+	Embed(map[string]any{"title": "Report"}).
+	File(notifications.DiscordAttachment{Content: csvBytes, Filename: "report.csv"})
+```
+
 ## License
 
 MIT
