@@ -13,7 +13,7 @@
 // implement the channel's Notifiable interface on the notifiable to say
 // where messages go:
 //
-//	func (n InvoicePaid) Messages(user *models.User) (notification.Messages, error) {
+//	func (n InvoicePaid) Messages(ctx context.Context, user *models.User) (notification.Messages, error) {
 //		return notification.Messages{
 //			Channels: []any{
 //				notifications.DiscordMessage{Content: "Invoice paid."},
