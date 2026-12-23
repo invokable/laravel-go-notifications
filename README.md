@@ -48,7 +48,7 @@ Add a channel's message to the notification's `Channels`, and implement
 the channel's Notifiable interface on the notifiable:
 
 ```go
-func (n InvoicePaid) Messages(user *models.User) (notification.Messages, error) {
+func (n InvoicePaid) Messages(ctx context.Context, user *models.User) (notification.Messages, error) {
 	return notification.Messages{
 		Channels: []any{
 			notifications.DiscordMessage{Content: fmt.Sprintf("Invoice #%d is paid.", n.Invoice.ID)},
