@@ -89,13 +89,7 @@ string, messages queue like built-in channels, and `Validate` rejects
 over-limit messages where the notification is built — see the
 [notifications guide](https://github.com/laravel/go-framework/blob/0.x/docs/notifications.md).
 
-Webhook always sends `Content-Type: application/json`; custom Content-Type
-headers are overwritten, so it is not suitable for endpoints that require a
-different content type. Custom headers are part of the message and are
-serialized when queued, so authentication values such as `x-api-key` are stored
-in plaintext in the queue database. This channel adds no webhook-specific
-signing or retries: signature schemes are endpoint-specific, and retries can
-deliver non-idempotent events more than once.
+### Discord
 
 Discord messages can carry embeds and file attachments, and arbitrary
 webhook options through `With` — Components v2 needs the `flags` option
@@ -113,6 +107,16 @@ notifications.DiscordMessage{Content: "see attached"}.
 	Embed(map[string]any{"title": "Report"}).
 	File(notifications.DiscordAttachment{Content: csvBytes, Filename: "report.csv"})
 ```
+
+### Webhook
+
+Webhook always sends `Content-Type: application/json`; custom Content-Type
+headers are overwritten, so it is not suitable for endpoints that require a
+different content type. Custom headers are part of the message and are
+serialized when queued, so authentication values such as `x-api-key` are stored
+in plaintext in the queue database. This channel adds no webhook-specific
+signing or retries: signature schemes are endpoint-specific, and retries can
+deliver non-idempotent events more than once.
 
 ## License
 
