@@ -1,6 +1,6 @@
 // Package notifications adds notification channels to a Laravel for Go
 // application. Laravel ships mail, SMS, and Slack; this package adds
-// Discord, LINE, and Telegram in one module.
+// Discord, LINE, Telegram, and generic webhooks in one module.
 //
 // Install it in bootstrap/app.go:
 //
@@ -18,13 +18,15 @@
 //			Channels: []any{
 //				notifications.DiscordMessage{Content: "Invoice paid."},
 //				notifications.LineMessage{Text: "Invoice paid."},
+//				notifications.WebhookMessage{Payload: map[string]any{"event": "invoice.paid"}},
 //			},
 //		}, nil
 //	}
 //
 // LINE reads LINE_CHANNEL_ACCESS_TOKEN and Telegram reads
-// TELEGRAM_BOT_TOKEN from the environment. To register only some
-// channels, set the fields of the value New returns.
+// TELEGRAM_BOT_TOKEN from the environment. Webhook has no environment
+// configuration. To register only some channels, set the fields of the
+// value New returns.
 package notifications
 
 import (
@@ -41,11 +43,13 @@ type Channels struct {
 	Line bool
 	// Telegram registers the telegram channel.
 	Telegram bool
+	// Webhook registers the webhook channel.
+	Webhook bool
 }
 
 // New returns the package with every channel enabled.
 func New() *Channels {
-	return &Channels{Discord: true, Line: true, Telegram: true}
+	return &Channels{Discord: true, Line: true, Telegram: true, Webhook: true}
 }
 
 // Register installs the enabled channels in an application.
@@ -60,6 +64,9 @@ func (c *Channels) Register(app *laravel.Registrar) error {
 	}
 	if c.Telegram {
 		channels = append(channels, telegramChannel(app.Env().String("TELEGRAM_BOT_TOKEN", "")))
+	}
+	if c.Webhook {
+		channels = append(channels, webhookChannel())
 	}
 
 	app.NotificationChannels(channels...)
